@@ -461,13 +461,6 @@
                 "path": "pages/cs1200/triangulate.html",
                 "weight": 1,
                 "entry_type": "page"
-            },
-            {
-                "title": "Graham Scan",
-                "type": "Visualization",
-                "path": "pages/cs1200/graham.html",
-                "weight": 1,
-                "entry_type": "page"
             }
         ]
     },

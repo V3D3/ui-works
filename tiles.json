@@ -422,6 +422,14 @@
         "entry_type": "page"
     },
     {
+        "title": "Conway's Game of Life",
+        "type": "Simulation",
+        "path": "pages/conway/gameoflife_basic.html",
+        "weight": 1,
+        "description": "Conway's cellular automaton.",
+        "entry_type": "page"
+    },
+    {
         "entry_type": "group",
         "title": "cs1200",
         "description": "Interactive math and algorithm demos.",

@@ -1,0 +1,242 @@
+<html>
+	<head>
+		<title>Game Of Life (Conway's)</title>
+		<style>
+			div  {
+				position: absolute;
+				user-select: none;
+				cursor: default;
+			}
+			input:focus  {
+				outline: 0;
+			}
+		</style>
+	</head>
+	<body style='background: black; margin: 0; overflow: hidden;'>
+
+		<div id='procinfo' style='top: 1%; left: 2%; height: 10%; line-height: 10vh; text-align: left; width: 100%; color: orange; font-family: SF Pro Display Thin; font-size: 3.5vh;'>preparation - gridsize</div>
+
+		<input id='kinput' style='position: absolute; background: black; border: 1px solid orange; height: 7vh; font-size: 4vh; text-align: center; line-height: 7vh; font-family: monospace; color: orange; width: 15vh; left: calc(50% - 7.5vh); top: 46.5vh; border-radius: 15px; z-index: 1000;' value=10></input>
+		<div id='ksubmit' style='background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; font-family: monospace; color: orange; width: 12vh; left: calc(50% - 6vh); top: 75vh; border-radius: 10px; z-index: 1000; user-select: none; cursor: default;'>set</div>
+
+		<div id='gridbg' style="background: orange; opacity: 0; z-index: 1;"></div>
+		<div id='gsubmit' style='background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; font-family: monospace; color: orange; width: 30vh; left: calc(50% - 15vh); top: 750vh; border-radius: 10px; z-index: 1000; user-select: none; cursor: default;'>set initial state</div>
+		<div id='giterate' style='background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; font-family: monospace; color: orange; width: 20vh; left: calc(50% - 22vh); top: 750vh; border-radius: 10px; z-index: 1000; user-select: none; cursor: default;'>iterate</div>
+		<div id='ganimate' style='background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; font-family: monospace; color: orange; width: 20vh; left: calc(50% + 2vh); top: 750vh; border-radius: 10px; z-index: 1000; user-select: none; cursor: default;'>animate</div>
+
+		<script>
+			let k = 4;
+			const sW = window.innerWidth, sH = window.innerHeight;
+			let scaleFactor = 0;
+			let smallDim = ~~(Math.min(sH, sW) * 0.6);
+
+			let grid = [];
+
+			let $ = id => document.getElementById(id);
+			let _support = el => el.id.substr(2, el.id.length - 2).split('k');
+			let _ = el => [+_support(el)[0], +_support(el)[1]];
+
+			let animating = false;
+
+			$('ksubmit').onmouseenter = function()  {
+				this.style.background = 'orange';
+				this.style.color = 'black';
+			};
+			$('ksubmit').onmouseleave = function()  {
+				this.style.color = 'orange';
+				this.style.background = 'black';
+			};
+
+			$('ksubmit').onmouseup = function()  {
+				k = +$('kinput').value;
+				if(k > Math.min(sH, sW) * 0.6)  {
+					document.write("Can't render grids larger than 60% of smaller screen dimension. Give a smaller value.");
+					return;
+				}
+				scaleFactor = smallDim / k;
+
+				$('ksubmit').style.display = 'none';
+				$('kinput').style.display = 'none';
+				$('gridbg').style.opacity = 1;
+
+				$('gridbg').style.height = $('gridbg').style.width = smallDim + 1;
+				$('gridbg').style.left = $('gridbg').style.top = 'calc(50% - ' + ~~(smallDim / 2) + 'px)';
+
+				$('procinfo').innerHTML = 'preparation - initstate';
+				$('gsubmit').style.top = '85vh';
+
+				renderSetupGrid();
+
+				$('gsubmit').onmouseenter = function()  {
+					this.style.background = 'orange';
+					this.style.color = 'black';
+				};
+				$('gsubmit').onmouseleave = function()  {
+					this.style.color = 'orange';
+					this.style.background = 'black';
+				};
+				$('gsubmit').onmouseup = function()  {
+					$('procinfo').innerHTML = 'simulating';
+					$('gsubmit').style.top = '750vh';
+					$('giterate').style.top = $('ganimate').style.top = '85vh';
+
+					$('giterate').onmouseenter = $('ganimate').onmouseenter = function()  {
+						this.style.background = 'orange';
+						this.style.color = 'black';
+					};
+					$('giterate').onmouseleave = $('ganimate').onmouseleave = function()  {
+						this.style.color = 'orange';
+						this.style.background = 'black';
+					};
+
+					$('giterate').onmouseup = function()  {
+						iter();
+					};
+
+					$('ganimate').onmouseup = function()  {
+						if(animating)  {
+							clearInterval(animating);
+							animating = false;
+							this.innerHTML = 'animate';
+							$('procinfo').innerHTML = 'simulating';
+						}  else  {
+							animating = setInterval(iter, 50);
+							$('procinfo').innerHTML = 'simulating - animating';
+							this.innerHTML = 'stop';
+						}
+					}
+				};
+			};
+
+			function renderSetupGrid()  {
+				for(let i = 0; i < k; i++)  {
+					grid.push([]);
+					for(let j = 0; j < k; j++)  {
+						grid[i].push(false);
+					}
+				}
+
+				let boxsize = scaleFactor - 1;
+
+				let c1 = 0;
+				for(let i = (sW / 2) - (smallDim / 2) + 1; i < (sW / 2) + (smallDim / 2); i += boxsize + 1)  {
+					let c2 = 0;
+					for(let j = (sH / 2) - (smallDim / 2) + 1; j < (sH / 2) + (smallDim / 2); j += boxsize + 1)  {
+						document.getElementsByTagName('body')[0].innerHTML += '<div id="el' + c1 + 'k' + c2 + '" style="background: black; width: ' + boxsize + 'px; height: ' + boxsize + '; top: ' + j + 'px; left: ' + i + 'px; z-index: 10;"></div>'
+						c2++;
+					}
+					c1++;
+				}
+
+				for(let i in grid)  {
+					for(let j in grid)  {
+						$('el' + j + 'k' + i).onmouseenter = function()  {
+							this.style.background = 'rgb(128, 64, 0)';
+						}
+						$('el' + j + 'k' + i).onmouseleave = function()  {
+							if(grid[_(this)[0]][_(this)[1]])  {
+								this.style.background = 'orange';
+							}  else  {
+								this.style.background = 'black';
+							}
+						}
+						$('el' + j + 'k' + i).onmousedown = function()  {
+							let coord = _(this);
+							if(grid[coord[0]][coord[1]])  {
+								grid[coord[0]][coord[1]] = false;
+								this.style.background = 'black';
+							}  else  {
+								grid[coord[0]][coord[1]] = true;
+								this.style.background = 'orange';
+							}
+						}
+						$('el' + j + 'k' + i).onmouseup = function()  {
+							this.style.background = 'rgb(128, 64, 0)';
+						}
+					}
+				}
+			}
+
+			function processGrid()  {
+				let newgrid = [];
+				for(let i = 0; i < k; i++)  {
+					newgrid.push([]);
+					for(let j = 0; j < k; j++)  {
+						let c = checkCell(i, j);
+						if(c == 3)  {
+							newgrid[i].push(true);
+						}  else if(c != 2)  {
+							newgrid[i].push(false);
+						}  else  {
+							newgrid[i].push(grid[i][j]);
+						}
+					}
+				}
+
+				grid = newgrid;
+			}
+
+			function checkCell(i, j)  {
+				var n = 0;
+				if(i > 0)  {
+					if(j > 0)  {
+						if(grid[i - 1][j - 1])  {
+							n++;
+						}
+					}
+					if(grid[i - 1][j])  {
+						n++;
+					}
+					if(j < k - 1)  {
+						if(grid[i - 1][j + 1])  {
+							n++;
+						}
+					}
+				}
+				if(j > 0)  {
+					if(grid[i][j - 1])  {
+						n++;
+					}
+				}
+				if(j < k - 1)  {
+					if(grid[i][j + 1])  {
+						n++;
+					}
+				}
+				if(i < k - 1)  {
+					if(j > 0)  {
+						if(grid[i + 1][j - 1])  {
+							n++;
+						}
+					}
+					if(grid[i + 1][j])  {
+						n++;
+					}
+					if(j < k - 1)  {
+						if(grid[i + 1][j + 1])  {
+							n++;
+						}
+					}
+				}
+				return n;
+			}
+
+			function plotGrid()  {
+				for(let i in grid)  {
+					for(let j in grid)  {
+						if(grid[i][j])  {
+							$('el' + i + 'k' + j).style.background = 'orange';
+						}  else  {
+							$('el' + i + 'k' + j).style.background = 'black';
+						}
+					}
+				}
+			}
+
+			function iter()  {
+				processGrid();
+				plotGrid();
+			}
+		</script>
+	</body>
+</html>

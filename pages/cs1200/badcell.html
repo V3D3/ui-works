@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>BadCell</title>
+		<style>
+			div  {
+				position: absolute;
+			}
+			input:focus  {
+				outline: 0;
+			}
+		</style>
+	</head>
+	<body style='background: black;'>
+
+		<input id='kinput' style='position: absolute; background: black; border: 1px solid orange; height: 7vh; font-size: 4vh; text-align: center; line-height: 7vh; font-family: monospace; color: orange; width: 15vh; left: calc(50% - 7.5vh); top: 46.5vh; border-radius: 15px; z-index: 1000;' value=4></input>
+		<div id='ksubmit' style='position: absolute; background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; font-family: monospace; color: orange; width: 12vh; left: calc(50% - 6vh); top: 75vh; border-radius: 10px; z-index: 1000; user-select: none; cursor: default;'>render</div>
+
+		<div id='gridbg' style="width: 513px; height: 513px; left: calc(50% - 256.5px); top: calc(50% - 256.5px); background: orange; opacity: 0; z-index: 1;"></div>
+
+		<script>
+			const klim = 8;
+			// const k = +prompt('Enter k: ', 4);
+			var k = 4;
+
+			let grid = [];
+			const sW = window.innerWidth, sH = window.innerHeight;
+			let badCell;
+
+			document.getElementById('ksubmit').onmouseenter = function()  {
+				this.style.background = 'orange';
+				this.style.color = 'black';
+			};
+			document.getElementById('ksubmit').onmouseleave = function()  {
+				this.style.color = 'orange';
+				this.style.background = 'black';
+			};
+			document.getElementById('ksubmit').onmouseup = function()  {
+				k = +document.getElementById('kinput').value;
+				if(k > 6)  {
+					document.write("Can't render grids larger than 64x64 - unsatisfactory performance.");
+					return;
+				}
+
+				document.getElementById('ksubmit').style.display = 'none';
+				document.getElementById('kinput').style.display = 'none';
+				document.getElementById('gridbg').style.opacity = 1;
+
+				renderGrid();
+			};
+
+			function renderGrid()  {
+				for(let i = 0; i < Math.pow(2, k); i++)  {
+					grid.push([]);
+					for(let j = 0; j < Math.pow(2, k); j++)  {
+						grid[i].push(0);
+					}
+				}
+
+				let boxsize = Math.pow(2, klim - k + 1) - 1;
+
+				let c1 = 0;
+				for(let i = (sW / 2) - 255.5; i < (sW / 2) + 256.5; i += boxsize + 1)  {
+					let c2 = 0;
+					for(let j = (sH / 2) - 255.5; j < (sH / 2) + 256.5; j += boxsize + 1)  {
+						document.getElementsByTagName('body')[0].innerHTML += '<div id="el' + c1 + 'k' + c2 + '" style="background: black; width: ' + boxsize + 'px; height: ' + boxsize + 'px; top: ' + j + 'px; left: ' + i + 'px; z-index: 10;"></div>'
+						c2++;
+					}
+					c1++;
+				}
+
+
+
+				for(let i in grid)  {
+					for(let j in grid)  {
+						document.getElementById('el' + j + 'k' + i).onmouseenter = function()  {
+							if(!badCell)  {
+								this.style.background = 'orange';
+								badCell = [j, i];
+								solveGrid([[0, 0], [grid.length - 1, grid.length - 1]], badCell);
+								plotGrid();
+							}
+						};
+						document.getElementById('el' + j + 'k' + i).onmouseleave = function()  {
+							if(badCell.toString() == [j, i].toString() && this.style.background == 'orange')  {
+								this.style.background = 'black';
+								badCell = undefined;
+
+								for(let a in grid)  {
+									for(let b in grid)  {
+										grid[a][b] = 0;
+										document.getElementById('el' + a + 'k' + b).style.transform = 'scaleX(1) scaleY(1)';
+										document.getElementById('el' + a + 'k' + b).transformOrigin = 'center center';
+									}
+								}
+							}
+						};
+						document.getElementById('el' + j + 'k' + i).onmousedown = function()  {
+							if(badCell.toString() == [j, i].toString() && this.style.background == 'orange')  {
+								this.style.background = 'black';
+
+								document.getElementById('gridbg').style.background = 'black';
+
+								for(let k in grid)  {
+									for(let l in grid)  {
+										if(k == j && l == i)  {
+											continue;
+										}
+
+										document.getElementById('el' + k + 'k' + l).style.background = 'orange';
+									}
+								}
+							}  else if(badCell.toString() == [j, i].toString() && this.style.background == 'black')  {
+								this.style.background = 'orange';
+
+								document.getElementById('gridbg').style.background = 'orange';
+
+								for(let k in grid)  {
+									for(let l in grid)  {
+										if(k == j && l == i)  {
+											continue;
+										}
+
+										document.getElementById('el' + k + 'k' + l).style.background = 'black';
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+
+			// let badCell = eval(prompt("Enter bad cell co-ordinates ([x,y]) (from top-left corner): ", "[0,0]"));
+
+			// function subGrid(gridn, dirn)  {
+			// 	let tempGrid = [];
+			// 	for(let i = 0; i < ((grid.length / 2) - 1); i++)  {
+			// 		tempGrid.push([]);
+			// 		for(let j = 0; j < ((grid.length / 2) - 1); i++)  {
+			// 			tempGrid[i].push(grid[i + (((dir == 1) || (dir == 3)) ? (grid.length / 2) : 0)][j + (((dir == 2) || (dir == 3)) ? (grid.length / 2) : 0)]);
+			// 		}
+			// 	}
+
+			// 	return tempGrid;
+			// }
+
+			function subGridLimits(limits, dir)  {
+				//dir:
+				//  0 1
+				//  2 3
+
+				if(dir == 0)  {
+					return [[limits[0][0], limits[0][1]], [limits[0][0] + ((limits[1][0] - limits[0][0] - 1) / 2), limits[0][1] + ((limits[1][1] - limits[0][1] - 1) / 2)]];
+				}
+				if(dir == 1)  {
+					 return [[limits[0][0] + ((limits[1][0] - limits[0][0] + 1) / 2), limits[0][1]], [limits[1][0], limits[0][1] + ((limits[1][1] - limits[0][1] - 1) / 2)]]
+				}
+				if(dir == 2)  {
+					return [[limits[0][0], limits[0][1] + ((limits[1][1] - limits[0][1] + 1) / 2)], [limits[0][0] + ((limits[1][0] - limits[0][0] - 1) / 2), limits[1][1]]];
+				}
+				if(dir == 3)  {
+					return [[limits[0][0] + ((limits[1][0] - limits[0][0] + 1) / 2), limits[0][1] + ((limits[1][1] - limits[0][1] + 1) / 2)], [limits[1][0], limits[1][1]]];
+				}
+			}
+
+			function badCellDir(limits, badCelln)  {
+				let sgl = [];
+				for(let i = 0; i < 4; i++)  {
+					sgl = subGridLimits(limits, i);
+					if((badCelln[0] >= sgl[0][0]) && (badCelln[0] <= sgl[1][0]) && (badCelln[1] >= sgl[0][1]) && (badCelln[1] <= sgl[1][1]))  {
+						return i;
+					}
+				}
+			}
+
+			function solveGrid(limits, badCelln)  {
+				if(limits[1][0] - limits[0][0] == 1)  {
+
+					if(badCelln.toString() == limits[0].toString())  {
+						grid[limits[0][1]][limits[0][0] + 1] = 4;
+						grid[limits[0][1] + 1][limits[0][0]] = 2;
+					}
+					if(badCelln.toString() == ([limits[0][0] + 1, limits[0][1]]).toString())  {
+						grid[limits[0][1]][limits[0][0]] = 4;
+						grid[limits[0][1] + 1][limits[0][0] + 1] = 1;
+					}
+					if(badCelln.toString() == ([limits[0][0], limits[0][1] + 1]).toString())  {
+						grid[limits[0][1]][limits[0][0]] = 2;
+						grid[limits[0][1] + 1][limits[0][0] + 1] = 3;
+					}
+					if(badCelln.toString() == ([limits[0][0] + 1, limits[0][1] + 1]).toString())  {
+						grid[limits[0][1] + 1][limits[0][0]] = 3;
+						grid[limits[0][1]][limits[0][0] + 1] = 1;
+					}
+
+					return;
+				}
+
+				let kG = Math.round(Math.log(limits[1][0] - limits[0][0] + 1) / Math.log(2));
+
+				let exL = limits[0][0] + ((limits[1][0] - limits[0][0] - 1) / 2);
+				let exT = limits[0][1] + ((limits[1][1] - limits[0][1] - 1) / 2);
+
+				solveGrid(subGridLimits(limits, 0), (badCellDir(limits, badCelln) == 0) ? badCelln : [exL, exT]);
+				solveGrid(subGridLimits(limits, 1), (badCellDir(limits, badCelln) == 1) ? badCelln : [exL + 1, exT]);
+				solveGrid(subGridLimits(limits, 2), (badCellDir(limits, badCelln) == 2) ? badCelln : [exL, exT + 1]);
+				solveGrid(subGridLimits(limits, 3), (badCellDir(limits, badCelln) == 3) ? badCelln : [exL + 1, exT + 1]);
+
+				switch(badCellDir(limits, badCelln))  { //note limits, badCelln are designed as (x, y) but 2-D array-accesses are (y, x)
+					case 0:
+						grid[exT][exL + 1] = 4;
+						grid[exT + 1][exL] = 2;
+						break;
+					case 1:
+						grid[exT][exL] = 4;
+						grid[exT + 1][exL + 1] = 1;
+						break;
+					case 2:
+						grid[exT][exL] = 2;
+						grid[exT + 1][exL + 1] = 3;
+						break;
+					case 3:
+						grid[exT][exL + 1] = 1;
+						grid[exT + 1][exL] = 3;
+						break;
+				}
+			}
+
+			function plotGrid()  {
+				for(let i in grid)  {
+					for(let j in grid)  {
+						switch(grid[j][i])  {
+							case 1:
+								document.getElementById('el' + i + 'k' + j).style.transformOrigin = 'right center';
+								document.getElementById('el' + i + 'k' + j).style.transform = 'scaleX(2)';
+								break;
+							case 2:
+								document.getElementById('el' + i + 'k' + j).style.transformOrigin = 'left center';
+								document.getElementById('el' + i + 'k' + j).style.transform = 'scaleX(2)';
+								break;
+							case 3:
+								document.getElementById('el' + i + 'k' + j).style.transformOrigin = 'center bottom';
+								document.getElementById('el' + i + 'k' + j).style.transform = 'scaleY(2)';
+								break;
+							case 4:
+								document.getElementById('el' + i + 'k' + j).style.transformOrigin = 'center top';
+								document.getElementById('el' + i + 'k' + j).style.transform = 'scaleY(2)';
+								break;
+						}
+					}
+				}
+			}
+
+			/*
+				TR 		TL 		BR 		BL
+				0 		  0 	0 0		0 0
+				0 0 	0 0 	0  		  0
+
+				extend:
+				1 left
+				2 right
+				3 top
+				4 bottom
+
+			*/
+		</script>
+	</body>
+</html>

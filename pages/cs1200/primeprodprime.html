@@ -1,0 +1,92 @@
+<html>
+	<head>
+		<title> PrimeProdPrime</title>
+		<style>
+			div  {
+				position: absolute;
+				user-select: none;
+				cursor: default;
+				font-family: monospace;
+			}
+		</style>
+	</head>
+	<body style='margin: 0; background: black; overflow: hidden;'>
+
+		<div id='iterateBtn' style='bottom: 5%; height: 5vh; line-height: 5vh; text-align: center; left: 45%; width: 10%; border: 1px solid orange; color: orange; border-radius: 10px; font-size: 3vh;'>iterate</div>
+
+		<div id='nIndic' style='left: calc(35% - 15vh); height: 20%; width: 30vh; top: 15%; background: orange; text-align: center; color: black; line-height: 20vh; font-size: 5.5vh;'>n = 2</div>
+
+		<div id='nPrimeIndic' style='left: calc(35% - 15vh); height: 4%; width: 30vh; top: 30%; text-align: center; color: black; line-height: 4vh; font-size: 2.5vh;'>prime</div>
+
+		<div id='prodIndic' style='left: calc(65% - 25vh); height: 20%; width: 50vh; top: 15%; background: orange; text-align: center; color: black; line-height: 20vh; font-size: 3vh;'>prod = 2</div>
+
+		<div id='arrIndic' style='left: 10%; width: 78%; height: 5%; top: 45%; background: orange; color: black; text-align: left; padding-left: 1vw; padding-right: 1vw; line-height: 5vh; font-size: 3vh;'>arr = [2]</div>
+
+		<div id='hitIndic' style='height: 20%; top: 60%; line-height: 20vh; text-align: center; color: orange; font-size: 7vh; left: 0; width: 100%;'>(prod + 1) is prime</div>
+		<div id='brkdnIndic' style='height: 4%; top: 75%; line-height: 4vh; text-align: center; color: black; font-size: 2.5vh; left: 0; width: 100%;'></div>
+
+		<script>
+
+			var checkNotPrime = (x) => {
+				for(var i = 2; i <= Math.sqrt(x); i++)  {
+					if(x % i == 0)  {
+						return i;
+					}
+				}
+				return false;
+			}
+
+			var arr = [2];
+			var prod = 2;
+			var n = 2;
+
+			function iterate()  {
+				n++;
+				document.getElementById('nIndic').innerHTML = 'n = ' + n;
+
+				if(!checkNotPrime(n))  {
+					document.getElementById('nPrimeIndic').innerHTML = 'prime';
+					document.getElementById('nIndic').style.color = 'black';
+					document.getElementById('nIndic').style.background = 'orange';
+					document.getElementById('nPrimeIndic').style.color = 'black';
+
+					arr.push(n);
+					prod *= n;
+
+					document.getElementById('arrIndic').innerHTML = 'arr = [' + arr.join(', ') + ']';
+					document.getElementById('prodIndic').innerHTML = 'prod = ' + prod;
+
+					if(checkNotPrime(prod + 1))  {
+						document.getElementById('hitIndic').style.background = 'orange';
+						document.getElementById('hitIndic').style.color = 'black';
+						document.getElementById('hitIndic').innerHTML = '(prod + 1) is not prime';
+						document.getElementById('brkdnIndic').innerHTML = '(prod + 1) = ' + (prod + 1) + ' = ' + checkNotPrime(prod + 1) + ' * ' + ((prod + 1) / checkNotPrime(prod + 1));
+					}  else  {
+						document.getElementById('hitIndic').style.background = 'black';
+						document.getElementById('hitIndic').style.color = 'orange';
+						document.getElementById('hitIndic').innerHTML = '(prod + 1) is prime';
+						document.getElementById('brkdnIndic').innerHTML = '';
+					}
+				}  else  {
+					document.getElementById('nPrimeIndic').innerHTML = 'not prime';
+					document.getElementById('nIndic').style.color = 'orange';
+					document.getElementById('nIndic').style.background = 'black';
+					document.getElementById('nPrimeIndic').style.color = 'orange';
+				}
+			}
+
+			document.getElementById('iterateBtn').onmouseenter = function()  {
+				document.getElementById('iterateBtn').style.background = 'orange';
+				document.getElementById('iterateBtn').style.color = 'black';
+			};
+			document.getElementById('iterateBtn').onmouseleave = function()  {
+				document.getElementById('iterateBtn').style.color = 'orange';
+				document.getElementById('iterateBtn').style.background = 'black';
+			};
+			document.getElementById('iterateBtn').onmouseup = function()  {
+				iterate();
+			};
+
+		</script>
+	</body>
+</html>

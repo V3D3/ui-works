@@ -1,0 +1,288 @@
+<html>
+	<head>
+		<title>BrickGame</title>
+		<style>
+
+			::-webkit-scrollbar-thumb  {
+				background: orange;
+				width: 4px;
+				border-radius: 500px;
+			}
+
+			::-webkit-scrollbar  {
+				background: transparent;
+				width: 4px;
+				border-radius: 500px;
+			}
+
+			::-webkit-scrollbar-track  {
+				background: rgba(255, 165, 0, 0.3);
+				width: 4px;
+				border-radius: 500px;
+			}
+			input:focus  {
+				outline: 0;
+			}
+			input  {
+				position: absolute;
+				font-family: monospace;
+			}
+			div  {
+				position: absolute;
+				user-select: none;
+				cursor: default;
+				font-family: monospace;
+			}
+			.brick  {
+				height: calc(15vh - 4px);
+				width: calc(15vh - 4px);
+				border: 2px solid black;
+				text-align: center;
+				color: orange;
+				font-size: 4vh;
+				line-height: 15vh;
+				margin-bottom: 2.5vh;
+			}
+		</style>
+	</head>
+	<body style='background: black; margin: 0; overflow: hidden;'>
+		<div id='nhint' style='left: calc(25% - 25vh); height: 4%; width: 50vh; top: 35%; text-align: center; color: orange; line-height: 4vh; font-size: 2.5vh;'>total bricks</div>
+		<input id='ninput' style='background: black; border: 1px solid orange; height: 7vh; font-size: 4vh; text-align: center; line-height: 7vh; color: orange; width: 15vh; left: calc(25% - 7.5vh); top: 41vh; border-radius: 15px; z-index: 1000;' value=15></input>
+		<div id='khint' style='left: calc(50% - 25vh); height: 4%; width: 50vh; top: 35%; text-align: center; color: orange; line-height: 4vh; font-size: 2.5vh;'>removable bricks</div>
+		<input id='kinput' style='background: black; border: 1px solid orange; height: 7vh; font-size: 4vh; text-align: center; line-height: 7vh; color: orange; width: 15vh; left: calc(50% - 7.5vh); top: 41vh; border-radius: 15px; z-index: 1000;' value=3></input>
+		<div id='playhint' style='left: calc(75% - 25vh); height: 4%; width: 50vh; top: 35%; text-align: center; color: orange; line-height: 4vh; font-size: 2.5vh;'>wanna go first?</div>
+		<input id='playinput' style='background: black; border: 1px solid orange; height: 7vh; font-size: 4vh; text-align: center; line-height: 7vh; color: orange; width: 15vh; left: calc(75% - 7.5vh); top: 41vh; border-radius: 15px; z-index: 1000;' value='no'></input>
+		<div id='submit' style='background: black; border: 1px solid orange; height: 5vh; font-size: 2.5vh; text-align: center; line-height: 4.5vh; color: orange; width: 12vh; left: calc(50% - 6vh); top: 75vh; border-radius: 10px; z-index: 1000;'>play</div>
+
+		<div id='turnbarr' style='background: black; height: 10vh; line-height: 10vh; left: 0; width: 100%; top: -20vh; z-index: 1000; box-shadow: 0 0 20px orange; overflow: hidden;'>
+			<div id='turnindic' style='background: orange; top: -20vh; left: 0; height: 100%; width: 100%; line-height: 10vh; font-size: 4vh; text-align: center;'>your turn. click on the last brick you wanna take.</div>
+			<div id='turnbtn' style='height: 5vh; border: 1px solid orange; top: -12.5vh; width: 20%; left: 40%; text-align: center; line-height: 5vh; font-size: 3vh; color: orange; border-radius: 10px;'>autoplay turn</div>
+		</div>
+
+		<div id='gameindic' style='top: 100%; left: 0; height: 100%; width: 100%; backdrop-filter: blur(10px); '></div>
+
+		<div id='brickarea' style='top: 100%; left: 0; width: 100%; height: 90%; overflow: auto;'></div>
+
+		<script>
+
+			var n = 15;
+			var k = 3;
+			var accessibleBrick = n;
+			var currPlayer = -1;
+			var secondPlayer = false;
+
+			var sW = window.innerWidth, sH = window.innerHeight;
+
+			var $ = (x) => document.getElementById(x);
+			var brn = (x) => +x.id.split('brick')[1];
+
+			//player 0: algo/humanx, 1: human
+
+			$('submit').onmouseenter = function()  {
+				$('submit').style.background = 'orange';
+				$('submit').style.color = 'black';
+			};
+
+			$('submit').onmouseleave = function()  {
+				$('submit').style.background = 'black';
+				$('submit').style.color = 'orange';
+			};
+
+			$('turnbtn').onmouseenter = function()  {
+				$('turnbtn').style.background = 'orange';
+				$('turnbtn').style.color = 'black';
+			}
+
+			$('turnbtn').onmouseleave = function()  {
+				$('turnbtn').style.background = 'black';
+				$('turnbtn').style.color = 'orange';
+			}
+
+			$('turnbtn').onmouseup = function()  {
+				if(currPlayer == 0)  {
+					compuTurn();
+					if(accessibleBrick == 0)  {
+						gameOver(0);
+						return;
+					}
+					currPlayer = 1;
+					$('turnbtn').style.top = '-10vh';
+					$('turnindic').style.top = 0;
+				}
+			}
+
+			function render()  {
+
+				var xlim = Math.floor(sW / (0.15 * sH));
+
+				var xexc = (sW % (0.15 * sH)) / 2;
+
+				var c = 0;
+
+				for(var i = n; i >= 1; i--)  {
+					$('brickarea').innerHTML += '<div id="brick' + i + '" class="brick" style="top: ' + (2 + (Math.floor(c / xlim) * 17)) + 'vh; left: ' + Math.round(xexc + ((c % xlim) * (sH * 0.15))) + 'px">' + i + '</div>'
+					c++;
+				}
+
+				for(let i = n; i >= 1; i--)  {
+					$('brick' + i).onmouseenter = function(e)  {
+						var el = e.target;
+						if(currPlayer == 1 && (brn(el) > accessibleBrick - k) && brn(el) <= accessibleBrick)  {
+							el.style.background = 'orange';
+							el.style.borderColor = 'orange';
+							el.style.color = 'black';
+						}
+						if(currPlayer == 0 && (brn(el) > accessibleBrick - k) && brn(el) <= accessibleBrick)  { //algo turn, but since human's interacting, he can... play?
+							//idk if it's a feature or an exception handler
+							//feature ig
+							el.style.background = 'black';
+							el.style.borderColor = 'orange';
+							el.style.color = 'orange';
+						}
+					}
+					$('brick' + i).onmouseleave = function(e)  {
+						var el = e.target;
+						if((brn(el) > accessibleBrick - k) && brn(el) <= accessibleBrick)  {
+							el.style.background = 'black';
+							el.style.borderColor = 'black';
+							el.style.color = 'orange';
+						}
+					}
+					$('brick' + i).onmouseup = function(e)  {
+						var el = e.target;
+						if((brn(el) > accessibleBrick - k) && brn(el) <= accessibleBrick && currPlayer > -1)   {
+
+							if(currPlayer == 0)  {
+								//a second human player exists (mousedown was fired on computer's turn)
+								secondPlayer = true;
+							}
+
+							for(var j = accessibleBrick; j >= brn(el); j--)  {
+								$('brick' + j).style.borderColor = 'orange';
+								$('brick' + j).style.background = (currPlayer == 1) ? 'orange' : 'black';
+								$('brick' + j).style.color = (currPlayer == 1) ? 'black' : 'orange';
+								$('brick' + j).style.filter = 'blur(10px)';
+								$('brick' + j).style.opacity = 0.7;
+							}
+							accessibleBrick = brn(el) - 1;
+
+							if(accessibleBrick == 0)  {
+								gameOver(currPlayer);
+								return;
+							}
+
+							currPlayer = 1 - currPlayer;
+
+							if(currPlayer == 1)  {
+								$('turnindic').style.top = 0;
+								$('turnbtn').style.top = '-10vh';
+							}
+							if(currPlayer == 0)  {
+								$('turnindic').style.top = '-20vh';
+								$('turnbtn').style.top = '2.5vh';
+							}
+						}
+					}
+				}
+			}
+
+			function compuTurn()  {
+				if(accessibleBrick % (k + 1) == 0)  {
+					var rem = Math.round(1 + (Math.random() * (k - 1)));
+					for(var i = accessibleBrick; i > accessibleBrick - rem; i--)  {
+						$('brick' + i).style.borderColor = 'orange';
+						$('brick' + i).style.filter = 'blur(10px)';
+						$('brick' + i).style.opacity = 0.7;
+					}
+					accessibleBrick -= rem;
+				}  else  {
+					var rem = accessibleBrick % (k + 1);
+					for(var i = accessibleBrick; i > accessibleBrick - rem; i--)  {
+						$('brick' + i).style.borderColor = 'orange';
+						$('brick' + i).style.filter = 'blur(10px)';
+						$('brick' + i).style.opacity = 0.7;
+					}
+					accessibleBrick -= rem;
+				}
+			}
+
+			document.getElementsByTagName('body')[0].onresize = function()  {
+				if(currPlayer > -1)  {
+					//re-render
+					sW = window.innerWidth;
+					sH = window.innerHeight;
+
+					var xlim = Math.floor(sW / (0.15 * sH));
+
+					var xexc = (sW % (0.15 * sH)) / 2;
+
+					var c = 0;
+
+					for(var i = n; i >= 1; i--)  {
+						$('brick' + i).style.top = (2 + (Math.floor(c / xlim) * 17)) + 'vh';
+						$('brick' + i).style.left = Math.round(xexc + ((c % xlim) * (sH * 0.15))) + 'px';
+						c++;
+					}
+				}
+			}
+
+			$('submit').onmouseup = function()  {
+				n = +$('ninput').value;
+				accessibleBrick = n;
+				k = +$('kinput').value;
+				var p = $('playinput').value;
+				if(p.toLowerCase() == 'no' || p == 0 || p.toLowerCase() == 'nope' || p.toLowerCase() == 'nah')  {
+					currPlayer = 0;
+				}
+				if(p.toLowerCase() == 'yes' || p == 1 || p.toLowerCase() == 'yep' || p.toLowerCase() == 'yeah')  {
+					currPlayer = 1;
+				}
+
+				if(currPlayer == -1)  {
+					alert('Please answer in yes or no about you going first.');
+				}  else  {
+					$('nhint').style.top = '105%';
+					$('ninput').style.top = '105%';
+					$('khint').style.top = '105%';
+					$('kinput').style.top = '105%';
+					$('playhint').style.top = '105%';
+					$('playinput').style.top = '105%';
+					$('submit').style.top = '105%';
+					$('brickarea').style.top = '0%';
+					$('turnbarr').style.top = '90%';
+					if(currPlayer == 1)  {
+						$('turnindic').style.top = 0;
+					}  else  {
+						$('turnbtn').style.top = '2.5vh';
+					}
+					render();
+				}
+			};
+
+			function gameOver(p)  {
+
+				$('turnbtn').style.top = '-10vh';
+				$('turnindic').style.top = 0;
+
+				for(var i = n; i >= 1; i--)  {
+					$('brick' + i).style.filter = 'blur(0px)';
+				}
+
+				if(p == 1)  {
+					if(secondPlayer)  {
+						$('turnindic').innerHTML = 'player 1 won!';
+					}  else  {
+						$('turnindic').innerHTML = 'you won!';
+					}
+				}  else  {
+					if(secondPlayer)  {
+						$('turnindic').innerHTML = 'player 2 won!';
+					}  else  {
+						$('turnindic').innerHTML = 'you lost ;-;';
+					}
+				}
+			}
+		</script>
+
+	</body>
+</html>
